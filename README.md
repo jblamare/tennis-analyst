@@ -12,14 +12,18 @@ Local-first **ATP & WTA** tennis analyst agent powered by a two-tier DuckDB data
 
 Built with `StateGraph` in `src/tennis_analyst/agent/graph.py`:
 
-```text
-START → route_query
-          ├── "fast"          → fast_path (Tier 1 SQL + 1 automatic retry) → END
-          └── "investigation" → coverage_check
-                                  → hypothesize ─→ execute ─→ inspect_and_pivot
-                                         ▲                        │
-                                         └──── pivot (< max) ─────┘
-                                                                  ↓ synthesize → END
+```mermaid
+graph TD
+    __start__([__start__]) --> route_query(route_query)
+    route_query -. fast .-> fast_path(fast_path)
+    route_query -. investigation .-> coverage_check(coverage_check)
+    fast_path --> __end__([__end__])
+    coverage_check --> hypothesize(hypothesize)
+    hypothesize --> execute(execute)
+    execute --> inspect_and_pivot(inspect_and_pivot)
+    inspect_and_pivot -. pivot .-> hypothesize
+    inspect_and_pivot -. synthesize .-> synthesize(synthesize)
+    synthesize --> __end__
 ```
 
 - **Fast Path:** Simple factual lookups route to a single read-only SQL query against Tier 1 (`tml_matches` / `tml_players`), automatically retrying once on SQL error or empty result, then returning a grounded answer. Official ATP match counts exclude walkovers (`W/O`); retirements (`RET`) count as played matches.
